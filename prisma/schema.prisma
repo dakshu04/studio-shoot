@@ -6,7 +6,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../lib/generated/prisma"
 }
 
 datasource db {
@@ -15,29 +14,70 @@ datasource db {
 }
 
 model User {
-  id          String      @id @default(cuid())
-  name        String?
-  email       String      @unique
-  credits     Int         @default(1)
-  orders      Order[]   
-  photos      Generation[]      
+  id        String    @id @default(cuid())
+  name      String?
+  email     String?   @unique
+  image     String?
+
+  credits   Int       @default(1)
+
+  plan           Plan     @default(FREE)
+  photos         Photo[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  accounts  Account[]
+  sessions  Session[]
 }
 
-model Order {
-  id          String    @id @default(cuid())
-  userId      String
-  amount      Int
-  photos      Int
-  createdAt   DateTime  @default(now())
-  user        User      @relation(fields: [userId], references: [id])
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? 
+  access_token      String? 
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
 }
 
-model Generation {
-  id          String    @id @default(cuid())
-  userId      String
-  style       String
-  inputUrl    String
-  outputUrl   String?
-  createdAt   DateTime  @default(now())
-  user        User      @relation(fields: [userId], references: [id])
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+model Photo {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  style     String?
+  status    String
+  inputUrl  String   // original upload
+  outputUrl String   // generated photo
+  watermarked Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+
+enum Plan {
+  FREE    // Trial user
+  STARTER // $4 → 20 credits
+  BASIC   // $7 → 60 credits
+  PREMIUM // $15 → 250 credits
 }
